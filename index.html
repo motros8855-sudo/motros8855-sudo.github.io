@@ -151,6 +151,30 @@ html:has(dialog[open]),body:has(dialog[open]){overflow:hidden}
 .case h2{font-size:clamp(42px,5vw,120px);margin-bottom:2vw}
 .case p{max-width:48em;font-size:clamp(17px,1.45vw,32px);line-height:1.5;color:#d4d0c8;margin:1.4em 0}
 .case video{height:65svh;object-fit:contain;background:#080808}
+.case:has(.portrait-case){padding-top:clamp(16px,3svh,48px)}
+.portrait-case{
+  display:grid;
+  grid-template-columns:min(45svh,40%) minmax(0,1fr);
+  gap:clamp(32px,6vw,128px);
+  align-items:center;
+  max-width:min(86vw,calc(45svh + 54vw));
+  margin:0 auto 5svh;
+}
+.case .portrait-case video{width:100%;height:auto;max-height:none;aspect-ratio:9/16;object-fit:contain}
+.case .portrait-case video:fullscreen{height:100%;width:100%}
+.film-notes{min-width:0;max-width:45em}
+.film-notes .micro{color:var(--muted)}
+.film-notes h2{margin:clamp(16px,2.4svh,36px) 0 12px;font-size:clamp(40px,4.7vw,98px);text-wrap:balance}
+.film-notes em{display:block;font-size:clamp(23px,2.1vw,46px);letter-spacing:-.03em}
+.film-notes p{font-size:clamp(16px,1.24vw,25px);margin:1em 0}
+.film-specs{display:flex;flex-wrap:wrap;gap:12px 2em;margin-top:24px;padding-top:18px}
+.film-notes .documents{margin:12px 0 0}
+@media(max-width:760px),(max-aspect-ratio:4/5){
+  .portrait-case{grid-template-columns:100%;gap:28px;max-width:620px}
+  .case .portrait-case video{width:min(100%,43svh);justify-self:center}
+  .film-notes h2{font-size:clamp(36px,9vw,62px)}
+  .film-specs{gap:10px 1.2em}
+}
 .exhibit{display:grid;grid-template-columns:1fr 1fr;align-items:start;gap:7vw;padding:5vw;background:#232220;margin:4vw 0}
 .exhibit figure:nth-child(even){margin-top:10vw}
 .exhibit img{height:auto;box-shadow:0 20px 38px #0005}
@@ -309,7 +333,7 @@ const projects = [
   {id:'kitten',name:'Реклама лежанки для животных',category:'video ad',info:'Рекламная концепция',time:'00:20'},
   {id:'lumera',name:'LUMERA / Barrier Serum',category:'design',info:'Beauty-визуализация',count:3},
   {id:'switch',name:'Кот и выключатель',category:'video ad',info:'Сюжетная реклама',time:'00:54'},
-  {id:'shadow',name:'Тень',category:'video',info:'Авторский fashion-фильм',time:'00:20'}
+  {id:'shadow',name:'Тень',category:'video',info:'Авторский fashion-фильм',time:'00:20',portrait:true}
 ];
 const descriptions = {"alma":"<p><b>Задача:</b> создать рекламный баннер для цифрового отраслевого издания по заданному фирменному стилю.</p><p><b>Решение:</b> объединить образ промышленного комплекса, цифровую модель и два ключевых показателя проекта. В основе — условный кейс из тестового задания; показатели иллюстративные.</p>","shadow":"<p><b>Концепция:</b> героиня расстаётся с собственной тенью — метафорой прошлого — и продолжает путь.</p><p>Идея, AI-визуализация, режиссура и монтаж.</p>","eros":"<p>Концептуальный редизайн карточек мужского аромата: предметная визуализация, цветовая система и последовательная подача нот и формата продукта.</p>","lumera":"<p>Серия рекламных визуалов для косметики: мягкий дневной свет, спокойная бежевая палитра, предметный кадр, применение и макродеталь текстуры.</p>","kitten":"<p>Рекламная история для лежанки домашних животных. Игривый котёнок и уютная домашняя атмосфера помогают представить товар в естественном контексте.</p>","switch":"<p>Сюжетная реклама электроустановочных изделий: бытовая история с котом и интеграцией выключателя в действие.</p>","dog":"<p>Комедийный ролик с выразительным персонажем, мимикой и бытовой ситуацией.</p>"};
 Object.assign(descriptions,{
@@ -515,9 +539,18 @@ function openCase(p){
   clearMedia();
   const sequence=[...grid.querySelectorAll('[data-id]')].map(b=>byId(b.dataset.id));
   const next=sequence[(sequence.indexOf(p)+1)%sequence.length];
-  $('#label').textContent=p.type || p.info+' / 2026';
-  content.innerHTML='<h2 id="caseTitle">'+p.name+'</h2>';
-  if(p.type)content.insertAdjacentHTML('beforeend','<p>'+p.info+'</p>');
+  let notes=content;
+  if(p.portrait){
+    $('#label').textContent='Портфолио / 2026';
+    content.innerHTML='<div class="portrait-case"><div class="film-notes"></div></div>';
+    notes=content.querySelector('.film-notes');
+    notes.innerHTML='<div class="micro kicker">'+(p.type || 'AI-видео / короткометражный фильм')+
+      '</div><h2 id="caseTitle">'+p.name+'</h2><em>'+p.info+'</em>';
+  }else{
+    $('#label').textContent=p.type || p.info+' / 2026';
+    content.innerHTML='<h2 id="caseTitle">'+p.name+'</h2>';
+    if(p.type)content.insertAdjacentHTML('beforeend','<p>'+p.info+'</p>');
+  }
   if(p.time){
     const movie=document.createElement('video');
     movie.preload='none';
@@ -525,10 +558,18 @@ function openCase(p){
     movie.playsInline=true;
     movie.poster=cover(p);
     movie.src='assets/'+p.id+'.mp4';
-    content.append(movie);
+    if(p.portrait){
+      notes.before(movie);
+      movie.addEventListener('loadedmetadata',()=>{
+        const resolution=notes.querySelector('.resolution');
+        if(resolution)resolution.textContent=movie.videoWidth+' × '+movie.videoHeight;
+      },{once:true});
+    }else content.append(movie);
     movie.play().catch(()=>{});
   }
-  content.insertAdjacentHTML('beforeend',descriptions[p.id]);
+  notes.insertAdjacentHTML('beforeend',descriptions[p.id]);
+  if(p.portrait)notes.insertAdjacentHTML('beforeend',
+    '<div class="film-specs rule micro"><span>'+p.time+'</span><span>9:16</span><span class="resolution"></span><span>MP4 · H.264</span></div>');
   for(const doc of documents[p.id]||[]){
     const link=document.createElement('a');
     link.className='document';
@@ -545,7 +586,7 @@ function openCase(p){
     const row=document.createElement('div');
     row.className='documents';
     row.append(link,download);
-    content.append(row);
+    notes.append(row);
   }
   if(p.count){
     const wall=document.createElement('div');
